@@ -1,0 +1,83 @@
+local Players = game:GetService("Players")
+local UserInputService = game:GetService("UserInputService")
+
+local LocalPlayer = Players.LocalPlayer
+local ESPEnabled = false
+
+local TOGGLE_KEY = Enum.KeyCode.Z 
+local FILL_COLOR = Color3.fromRGB(255, 255, 255)
+local OUTLINE_COLOR = Color3.fromRGB(255, 255, 255)
+local FILL_TRANSPARENCY = 0.2
+
+local function AddESP(character)
+	if not character then return end
+	
+	local existing = character:FindFirstChild("ESP")
+	if existing then
+		existing:Destroy()
+	end
+
+	local highlight = Instance.new("Highlight")
+	highlight.Name = "ESP"
+	highlight.FillColor = FILL_COLOR
+	highlight.FillTransparency = FILL_TRANSPARENCY
+	highlight.OutlineColor = OUTLINE_COLOR
+	highlight.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
+	highlight.Parent = character
+end
+
+local function RemoveESP(character)
+	if not character then return end
+	
+	local esp = character:FindFirstChild("ESP")
+	if esp then
+		esp:Destroy()
+	end
+end
+
+local function EnableESP()
+	for _, player in ipairs(Players:GetPlayers()) do
+		if player ~= LocalPlayer and player.Character then
+			AddESP(player.Character)
+		end
+	end
+end
+
+local function DisableESP()
+	for _, player in ipairs(Players:GetPlayers()) do
+		if player.Character then
+			RemoveESP(player.Character)
+		end
+	end
+end
+
+local function OnPlayerAdded(player)
+	if player == LocalPlayer then return end
+	
+	player.CharacterAdded:Connect(function(character)
+		if ESPEnabled then
+			task.wait(0.1)
+			AddESP(character)
+		end
+	end)
+end
+
+for _, player in ipairs(Players:GetPlayers()) do
+	OnPlayerAdded(player)
+end
+
+Players.PlayerAdded:Connect(OnPlayerAdded)
+
+UserInputService.InputBegan:Connect(function(input, processed)
+	if processed then return end
+	
+	if input.KeyCode == TOGGLE_KEY then
+		ESPEnabled = not ESPEnabled
+		
+		if ESPEnabled then
+			EnableESP()
+		else
+			DisableESP()
+		end
+	end
+end)
